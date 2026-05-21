@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="WebGIS Kewajiban Lahan Kompensasi PPKH - Peta Interaktif Izin Pinjam Pakai Kawasan Hutan Jawa Barat">
+    <title>WebGIS | Kewajiban Lahan Kompensasi PPKH</title>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <div class="header-logo">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2L8 6H4l-2 6 4 2 2 4h4l4-2 4 2h0l2-4-2-6h-4L12 2z" fill="rgba(16,185,129,0.15)" stroke="#10b981"/>
+                    <path d="M12 2v20" stroke="#10b981" opacity="0.5"/>
+                    <path d="M5 21h14" stroke="#10b981" stroke-width="2" opacity="0.7"/>
+                    <circle cx="12" cy="10" r="2" fill="#10b981" stroke="none" opacity="0.6"/>
+                </svg>
+            </div>
+            <div class="header-text">
+                <h1>Kewajiban Lahan Kompensasi PPKH</h1>
+                <p>Peta Interaktif Izin Pinjam Pakai Kawasan Hutan</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <!-- Mobile search toggle -->
+            <button class="btn-mobile-search" id="btnMobileSearch" title="Cari">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            </button>
+            <div class="search-box" id="searchBox">
+                <span class="search-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                </span>
+                <input type="text" id="searchInput" placeholder="Cari PPKH, nama, atau alamat..." autocomplete="off">
+                <div class="geocode-results" id="geocodeResults"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="main-wrapper">
+
+        <!-- Sidebar toggle (outside sidebar so it's never clipped) -->
+        <button class="sidebar-toggle" id="sidebarToggle" title="Toggle panel">‹</button>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+
+            <!-- Mobile drawer handle -->
+            <div class="drawer-handle" id="drawerHandle"><span></span></div>
+
+            <!-- Panel: Filter -->
+            <div class="panel">
+                <div class="panel-title">
+                    <span class="panel-icon">⚙️</span>
+                    Filter Polygon
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label" for="filterStatus">Status</label>
+                    <select id="filterStatus" class="filter-select">
+                        <option value="ALL">Semua Status</option>
+                        <option value="Aktif">Aktif</option>
+                        <option value="Tidak Aktif">Tidak Aktif</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label" for="filterKabupaten">Kabupaten / Kota</label>
+                    <select id="filterKabupaten" class="filter-select">
+                        <option value="ALL">Semua Kabupaten</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label" for="filterJenis">Jenis PPKH</label>
+                    <select id="filterJenis" class="filter-select">
+                        <option value="ALL">Semua Jenis</option>
+                    </select>
+                </div>
+
+                <button class="btn-reset" id="btnResetFilter">↺ Reset Filter</button>
+            </div>
+
+            <!-- Panel: Statistik -->
+            <div class="panel">
+                <div class="panel-title">
+                    <span class="panel-icon">📊</span>
+                    Statistik
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card stat-total">
+                        <div class="stat-number" id="statTotal">—</div>
+                        <div class="stat-label">Total Polygon</div>
+                    </div>
+                    <div class="stat-card stat-ditampilkan">
+                        <div class="stat-number" id="statDitampilkan">—</div>
+                        <div class="stat-label">Ditampilkan</div>
+                    </div>
+                    <div class="stat-card stat-both">
+                        <div class="stat-number" id="statBoth">—</div>
+                        <div class="stat-label">REHAB + LAKOM</div>
+                    </div>
+                    <div class="stat-card stat-rehab">
+                        <div class="stat-number" id="statRehab">—</div>
+                        <div class="stat-label">REHAB DAS</div>
+                    </div>
+                    <div class="stat-card stat-lakom">
+                        <div class="stat-number" id="statLakom">—</div>
+                        <div class="stat-label">LAKOM</div>
+                    </div>
+                    <div class="stat-card stat-nonaktif">
+                        <div class="stat-number" id="statNone">—</div>
+                        <div class="stat-label">Tanpa Data</div>
+                    </div>
+                </div>
+                <!-- Donut Chart -->
+                <div class="chart-container">
+                    <canvas id="statsChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Panel: Legenda -->
+            <div class="panel">
+                <div class="panel-title">
+                    <span class="panel-icon">🗺️</span>
+                    Legenda
+                </div>
+                <div id="legendContainer" class="legend-list"></div>
+            </div>
+
+            <!-- Panel: Export Data -->
+            <div class="panel">
+                <div class="panel-title">
+                    <span class="panel-icon">📥</span>
+                    Export Data
+                </div>
+                <div class="export-grid">
+                    <button class="btn-export" id="btnExportPDF" title="Ekspor tampilan peta ke PDF">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                        Export PDF
+                    </button>
+                    <button class="btn-export" id="btnExportGeoJSON" title="Download GeoJSON yang sedang ditampilkan">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        GeoJSON
+                    </button>
+                    <button class="btn-export" id="btnExportSHP" title="Download Shapefile (SHP) yang sedang ditampilkan">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        SHP
+                    </button>
+                    <button class="btn-export btn-export-wide" id="btnExportCSV" title="Download data tabel CSV">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+                        Export CSV
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel: Tambah Data -->
+            <div class="panel">
+                <div class="panel-title">
+                    <span class="panel-icon">➕</span>
+                    Import Data
+                </div>
+                <div class="upload-form" id="uploadForm">
+                    <div class="filter-group">
+                        <label class="filter-label">Nama Layer</label>
+                        <input type="text" id="dynLayerName" class="filter-input" placeholder="contoh: Batas Hutan Lindung">
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">📂 Upload File GeoJSON</label>
+                        <input type="file" id="dynGeoJSON" accept=".geojson,.json" class="filter-file">
+                    </div>
+
+                    <details class="advanced-toggle">
+                        <summary class="advanced-label">⚙ Opsi Lanjutan</summary>
+                        <div class="advanced-body">
+                            <div class="filter-group">
+                                <label class="filter-label">📊 Gabungkan dengan Spreadsheet</label>
+                                <input type="file" id="dynSpreadsheet" accept=".xlsx,.xls,.csv" class="filter-file">
+                            </div>
+                            <div class="filter-group">
+                                <label class="filter-label">🔗 Atau URL Google Sheets</label>
+                                <input type="text" id="dynSheetURL" class="filter-input" placeholder="https://docs.google.com/spreadsheets/...">
+                            </div>
+                            <div class="upload-row">
+                                <div class="filter-group" style="flex:1;">
+                                    <label class="filter-label">Kolom penghubung GeoJSON</label>
+                                    <input type="text" id="dynJoinGeo" class="filter-input" placeholder="NO_PPKH" value="NO_PPKH">
+                                </div>
+                                <div class="filter-group" style="flex:1;">
+                                    <label class="filter-label">Kolom penghubung Spreadsheet</label>
+                                    <input type="text" id="dynJoinSheet" class="filter-input" placeholder="NOMOR PPKH" value="NOMOR PPKH">
+                                </div>
+                            </div>
+                            <div class="filter-group">
+                                <label class="filter-label">Interval Refresh</label>
+                                <select id="dynRefreshInterval" class="filter-select">
+                                    <option value="0">Manual</option>
+                                    <option value="300000">5 menit</option>
+                                    <option value="900000">15 menit</option>
+                                    <option value="1800000">30 menit</option>
+                                </select>
+                            </div>
+                        </div>
+                    </details>
+
+                    <button class="btn-add-layer" id="btnAddLayer">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+                        Tambah Layer
+                    </button>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- Map Container -->
+        <div class="map-container">
+            <div id="map"></div>
+
+
+            <!-- Loading Overlay -->
+            <div class="loading-overlay" id="loadingOverlay">
+                <div class="loading-card">
+                    <div class="spinner"></div>
+                    <div class="loading-text" id="loadingText">Memuat GeoJSON...</div>
+                    <div class="loading-sub">Mohon tunggu sebentar</div>
+                </div>
+            </div>
+
+            <!-- Error Overlay -->
+            <div class="error-overlay" id="errorOverlay" style="display:none;">
+                <div class="error-card">
+                    <div class="error-icon">⚠️</div>
+                    <div class="error-title">Gagal Memuat Data</div>
+                    <div class="error-msg" id="errorMsg">Terjadi kesalahan saat memuat file GeoJSON.</div>
+                    <button class="btn-retry" onclick="location.reload()">Coba Lagi</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- SheetJS (baca XLSX dari Google Sheets) -->
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <!-- html2canvas + jsPDF (untuk export PDF) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- shpwrite (untuk export SHP) -->
+    <script src="https://unpkg.com/@mapbox/shp-write@0.3.2/shpwrite.js"></script>
+
+    <!-- App JS -->
+    <script src="app.js"></script>
+
+</body>
+</html>
